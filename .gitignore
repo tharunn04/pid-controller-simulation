@@ -1,0 +1,22 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Generated simulation outputs
+*.png
+*.csv
+
+# ...but keep showcase images used in the README
+!docs/
+!docs/*.png
+
+# OS / editor cruft
+.DS_Store
+.vscode/
+.idea/
