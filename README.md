@@ -132,3 +132,7 @@ Some things I'd like to add later:
 Each system is modeled as a simple first-order system and updated step by step.
 The PID uses anti-windup so the integral term doesn't blow up when the output
 is maxed out. Built with numpy, scipy, matplotlib and the python-control library.
+
+---
+
+**Built by Tharun Pranav** | B.Tech, Electronics and Instrumentation | NIT Rourkela
