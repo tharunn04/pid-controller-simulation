@@ -34,13 +34,18 @@ def run_simulation(
     pid: PIDController,
     duration: float,
     dt: float,
+    noise: float = 0.0,
 ) -> SimulationResult:
     """Run one closed-loop simulation and collect the time series.
 
     The discrete control loop each step is:
-        1. read the current output  y_k
+        1. read the current output  y_k  (+ sensor noise, if any)
         2. compute control          u_k = PID(y_k)
         3. apply it to the plant     y_{k+1} = system.step(u_k)
+
+    ``noise`` is the standard deviation of Gaussian sensor noise added to the
+    reading the controller sees, which makes the simulation more realistic
+    (real sensors are never perfectly clean).
     """
     system.reset()
     pid.reset()
@@ -53,7 +58,10 @@ def run_simulation(
 
     t = 0.0
     while t <= duration:
+        # The controller only ever sees the (noisy) sensor reading.
         y = system.measurement
+        if noise > 0.0:
+            y += np.random.normal(0.0, noise)
         u = pid.compute(y, dt)
 
         times.append(t)
@@ -82,18 +90,19 @@ def run_comparison(
     setpoint: float,
     duration: float,
     dt: float,
+    noise: float = 0.0,
 ) -> dict[str, SimulationResult]:
     """Run P-only, PI and full PID with the same gains for an apples-to-apples
     comparison.  Each variant simply zeroes the terms it doesn't use."""
     variants = {
-        "P": (kp, 0.0, 0.0),
+        "P only": (kp, 0.0, 0.0),
         "PI": (kp, ki, 0.0),
         "PID": (kp, ki, kd),
     }
     results: dict[str, SimulationResult] = {}
     for label, (p, i, d) in variants.items():
         pid = PIDController(p, i, d, setpoint, system.output_limits)
-        results[label] = run_simulation(system, pid, duration, dt)
+        results[label] = run_simulation(system, pid, duration, dt, noise)
     return results
 
 
@@ -119,6 +128,8 @@ def main() -> None:
     parser.add_argument("--duration", type=float, default=60.0,
                         help="Simulation duration (s)")
     parser.add_argument("--dt", type=float, default=0.1, help="Timestep (s)")
+    parser.add_argument("--noise", type=float, default=0.0, metavar="STD",
+                        help="Std-dev of Gaussian sensor noise (0 = clean)")
 
     parser.add_argument("--autotune", action="store_true",
                         help="Auto-tune gains with Ziegler–Nichols, then run")
@@ -140,6 +151,9 @@ def main() -> None:
         import matplotlib
         matplotlib.use("Agg")
 
+    # Fixed seed so noisy runs are reproducible from one run to the next.
+    np.random.seed(0)
+
     system = make_system(args.system)
     setpoint = args.setpoint if args.setpoint is not None else system.default_setpoint
     show = not args.no_plot and not args.save
@@ -158,7 +172,7 @@ def main() -> None:
     # --- Comparison mode ---------------------------------------------------
     if args.compare:
         results = run_comparison(system, kp, ki, kd, setpoint,
-                                 args.duration, args.dt)
+                                 args.duration, args.dt, args.noise)
         fig = plotting.plot_comparison(results, system, show=show)
         if args.save:
             saved_files.append(_save_fig(fig, args.system, "comparison"))
@@ -166,7 +180,7 @@ def main() -> None:
         result = results["PID"]
     else:
         pid = PIDController(kp, ki, kd, setpoint, system.output_limits)
-        result = run_simulation(system, pid, args.duration, args.dt)
+        result = run_simulation(system, pid, args.duration, args.dt, args.noise)
         fig = plotting.plot_simulation(result, system,
                                        {"kp": kp, "ki": ki, "kd": kd}, show=show)
         if args.save:

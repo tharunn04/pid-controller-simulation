@@ -135,7 +135,7 @@ def plot_comparison(
 
     ax.set_ylabel(f"{system.output_label}{unit}")
     ax.set_xlabel("Time (s)")
-    ax.legend(loc="best")
+    ax.legend(loc="best", title="Controller", framealpha=0.9)
     ax.grid(True, alpha=0.3)
 
     plt.tight_layout()
