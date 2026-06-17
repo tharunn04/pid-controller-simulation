@@ -115,6 +115,18 @@ recorder:
 - **Windows**: use the Xbox Game Bar (`Win + G`) or ScreenToGif.
 - **Linux**: use Peek or `byzanz-record`.
 
+## Future work
+
+Some things I'd like to add later:
+
+- More tuning methods to compare against Ziegler–Nichols (e.g. Cohen–Coon or a
+  simple optimization that minimizes the error).
+- A small live/interactive mode with sliders to drag Kp, Ki, Kd and watch the
+  response update in real time.
+- Disturbance testing — push the system off target mid-run and see how fast the
+  controller recovers.
+- A few unit tests for the controller and the metrics.
+
 ## Notes
 
 Each system is modeled as a simple first-order system and updated step by step.
